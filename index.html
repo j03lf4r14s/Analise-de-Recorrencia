@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OS / Recorrência</title>
+  <!-- Biblioteca do Excel e fonte -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #040806;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #0d1e18 0%, #040806 60%);
+      --panel: #0B1410;
+      --panel-2: #0E1914;
+      --panel-border: #1A2E25;
+      --text: #FFFFFF;
+      --text-muted: #849E94;
+      --accent: #5FFFE0;
+      --accent-hover: #47d9bd;
+      --accent-text: #04211A;
+      --grid-line: rgba(95, 255, 224, 0.04);
+      --danger: #FF5F56;
+      --warning: #FFBD2E;
+      --hit-bg: rgba(95, 255, 224, 0.06);
+    }
+    :root[data-theme="light"] {
+      --bg: #f2f6f4;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #dff5ee 0%, #f2f6f4 60%);
+      --panel: #ffffff;
+      --panel-2: #eef4f1;
+      --panel-border: #d3e0da;
+      --text: #0d1f18;
+      --text-muted: #5b7468;
+      --accent: #0a8f7a;
+      --accent-hover: #087563;
+      --accent-text: #ffffff;
+      --grid-line: rgba(10, 143, 122, 0.06);
+      --danger: #d6392f;
+      --warning: #b9770e;
+      --hit-bg: rgba(10, 143, 122, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-gradient);
+      background-repeat: no-repeat;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fundo quadriculado sutil */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ---- CABEÇALHO ---- */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 48px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 18px; letter-spacing: -0.5px; }
+    .logo-icon {
+      width: 32px; height: 32px; background: var(--accent); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; color: var(--accent-text);
+    }
+
+    .header-actions { display: flex; gap: 12px; position: relative; }
+
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--panel-border);
+      background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.2s;
+    }
+    .icon-btn:hover { background: var(--panel); }
+
+    .menu-pop {
+      display: none; position: absolute; top: 48px; right: 0; min-width: 190px;
+      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; padding: 6px;
+      box-shadow: 0 20px 40px -12px rgba(0,0,0,.45);
+    }
+    .menu-pop.open { display: block; }
+    .menu-pop button {
+      width: 100%; text-align: left; background: transparent; border: 0; color: var(--text);
+      font-family: inherit; font-size: 13px; padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .menu-pop button:hover:not(:disabled) { background: var(--panel-2); }
+    .menu-pop button:disabled { color: var(--text-muted); opacity: .5; cursor: not-allowed; }
+
+    /* ---- TELA INICIAL (LANDING) ---- */
+    #landing-view {
+      position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; padding: 60px 48px;
+      display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 100px);
+    }
+
+    .badge-local {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 32px;
+    }
+    .badge-local::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1.hero-title { font-size: clamp(48px, 7vw, 86px); line-height: 1.05; font-weight: 700; letter-spacing: -2px; margin-bottom: 24px; }
+    h1.hero-title .accent { color: var(--accent); }
+
+    p.hero-subtitle { font-size: 18px; color: var(--text-muted); max-width: 600px; line-height: 1.5; margin-bottom: 48px; }
+
+    .hero-buttons { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 64px; }
+
+    .btn-primary {
+      background: var(--accent); color: var(--accent-text); border: none; border-radius: 12px; padding: 18px 32px;
+      font-size: 16px; font-weight: 600; font-family: inherit; display: flex; align-items: center; gap: 10px;
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); }
+
+    .btn-secondary {
+      background: rgba(127,127,127,0.06); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px;
+      padding: 18px 32px; font-size: 16px; font-weight: 600; font-family: inherit; display: flex; align-items: center;
+      gap: 10px; cursor: pointer; transition: 0.2s;
+    }
+    .btn-secondary:hover { background: rgba(127,127,127,0.14); }
+
+    .footer-info { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 12px; color: var(--text-muted); }
+    .footer-info .divider { width: 1px; height: 16px; background: var(--panel-border); }
+
+    /* Elementos visuais flutuando no fundo */
+    .bg-cards {
+      position: absolute; top: 15%; right: -5%; width: 600px; height: 600px; pointer-events: none;
+      z-index: 1; opacity: 0.4; display: flex; flex-direction: column; gap: 20px;
+    }
+    .bg-card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 24px; backdrop-filter: blur(10px); }
+
+    /* ---- DASHBOARD (TELA DE RESULTADOS) ---- */
+    #dashboard-view { display: none; position: relative; z-index: 10; padding: 24px 48px 60px; max-width: 1600px; margin: 0 auto; }
+
+    .dash-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+    .dash-title h2 { font-size: 28px; margin-bottom: 4px; }
+    .dash-title p { color: var(--text-muted); font-size: 14px; }
+
+    .btn-voltar {
+      background: transparent; color: var(--text-muted); border: 1px solid var(--panel-border); padding: 10px 20px;
+      border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 500; transition: 0.2s; white-space: nowrap;
+    }
+    .btn-voltar:hover { color: var(--text); border-color: var(--text-muted); }
+
+    /* Cards de Resumo */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px;
+      text-align: left; font-family: inherit; color: var(--text); cursor: pointer; transition: .2s;
+    }
+    .kpi-card:hover { border-color: var(--text-muted); transform: translateY(-2px); }
+    .kpi-card.active { border-color: var(--accent); }
+    .kpi-card.static { cursor: default; }
+    .kpi-card.static:hover { border-color: var(--panel-border); transform: none; }
+    .kpi-card span { display: block; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .kpi-card strong { display: block; font-size: 32px; font-weight: 700; margin-top: 8px; }
+    .kpi-card strong.small { font-size: 16px; line-height: 1.3; margin-top: 12px; }
+    .kpi-card small { display: block; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+    .kpi-card.danger strong { color: var(--danger); }
+
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; white-space: nowrap; }
+    .badge.critico { background: rgba(255, 95, 86, 0.15); color: var(--danger); border: 1px solid rgba(255, 95, 86, 0.35); }
+    .badge.atencao { background: rgba(255, 189, 46, 0.15); color: var(--warning); border: 1px solid rgba(255, 189, 46, 0.35); }
+
+    /* Barra de ferramentas e abas */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      background: transparent; color: var(--text-muted); border: 1px solid var(--panel-border); border-radius: 10px;
+      padding: 10px 16px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: .2s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    .tab .count { opacity: .8; font-weight: 500; margin-left: 4px; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+    .field input {
+      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; color: var(--text);
+      font-family: inherit; font-size: 14px; padding: 9px 12px; width: 110px;
+    }
+    .field input[type="search"] { width: 220px; }
+    .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .btn-ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: 8px;
+      padding: 10px 16px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: .2s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .section-note { color: var(--text-muted); font-size: 13px; margin-bottom: 12px; }
+
+    /* Tabelas */
+    .table-container {
+      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
+      overflow: auto; margin-bottom: 32px; max-height: 560px;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; min-width: 1000px; }
+    th {
+      background: var(--panel-2); color: var(--text-muted); font-weight: 600; padding: 14px 16px; position: sticky; top: 0;
+      z-index: 2; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; border-bottom: 1px solid var(--panel-border);
+    }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--panel-border); vertical-align: top; }
+    tr:hover td { background: rgba(95, 255, 224, 0.03); }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    .empty-row td { text-align: center; padding: 40px; color: var(--text-muted); }
+    .muted { color: var(--text-muted); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-block; padding: 3px 9px; border-radius: 100px; font-size: 11px; line-height: 1.4;
+      background: var(--panel-2); border: 1px solid var(--panel-border); color: var(--text);
+    }
+
+    /* Nome clicável */
+    .customer-link {
+      cursor: pointer; color: var(--accent); text-decoration: underline; text-decoration-color: transparent;
+      transition: 0.2s; font-weight: 600; background: none; border: 0; font-family: inherit; font-size: inherit; text-align: left;
+    }
+    .customer-link:hover { text-decoration-color: var(--accent); color: var(--text); }
+
+    .btn-copiar {
+      background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 6px 12px; border-radius: 6px;
+      cursor: pointer; font-size: 11px; font-family: inherit; font-weight: 600; transition: 0.2s; white-space: nowrap;
+    }
+    .btn-copiar:hover { background: var(--accent); color: var(--accent-text); }
+
+    /* Ranking de assuntos */
+    .bars { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .bars h3 { font-size: 15px; margin-bottom: 14px; }
+    .bar-row { display: grid; grid-template-columns: minmax(160px, 320px) 1fr 120px; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+    .bar-row .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 6px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+    .bar-track i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+    .bar-row .val { white-space: nowrap; text-align: right; color: var(--text-muted); font-size: 12px; }
+
+    #fileInput { display: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+      background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 18px;
+      font-size: 14px; z-index: 200; transition: .25s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ---- MODAL (SOBREPOSIÇÃO) ---- */
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(4, 8, 6, 0.7);
+      backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .modal-overlay.active { display: flex; opacity: 1; }
+    .modal-content {
+      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 20px; width: 90%; max-width: 980px;
+      max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      transform: translateY(20px); transition: transform 0.3s ease;
+    }
+    .modal-overlay.active .modal-content { transform: translateY(0); }
+    .modal-header { padding: 24px; border-bottom: 1px solid var(--panel-border); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal-title h3 { font-size: 24px; color: var(--accent); margin-bottom: 4px; }
+    .modal-title p { color: var(--text-muted); font-size: 13px; }
+    .btn-close {
+      background: rgba(127,127,127,0.12); border: none; color: var(--text-muted); width: 36px; height: 36px; flex: 0 0 auto;
+      border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+    }
+    .btn-close:hover { background: rgba(127,127,127,0.25); color: var(--text); }
+    .modal-body { padding: 24px; overflow-y: auto; }
+    .modal-body table { min-width: 720px; }
+    .modal-body tr.hit td { background: var(--hit-bg); }
+    .modal-body tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+    .modal-legend { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+    .modal-body::-webkit-scrollbar { width: 8px; }
+    .modal-body::-webkit-scrollbar-track { background: transparent; }
+    .modal-body::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 4px; }
+
+    @media (max-width: 760px) {
+      header { padding: 18px 20px; }
+      #landing-view, #dashboard-view { padding-left: 20px; padding-right: 20px; }
+      .bg-cards { display: none; }
+      .dash-header { flex-direction: column; align-items: flex-start; }
+      .field input[type="search"] { width: 100%; }
+      .bar-row { grid-template-columns: 1fr 60px; }
+      .bar-row .bar-track { grid-column: 1 / -1; order: 3; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      </div>
+      OS / Recorrência
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-tema" title="Alternar tema" aria-label="Alternar tema">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      </button>
+      <button class="icon-btn" id="btn-menu" title="Menu" aria-label="Menu" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+      </button>
+      <div class="menu-pop" id="menu-pop">
+        <button id="menu-export" disabled>Exportar CSV da aba atual</button>
+        <button id="menu-nova" disabled>Nova análise</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TELA INICIAL (LANDING) -->
+  <main id="landing-view">
+    <div class="bg-cards">
+      <div class="bg-card" style="width: 300px; margin-left: auto;">
+        <span style="font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: 1px;">PADRÃO IDENTIFICADO</span>
+        <div style="font-size: 64px; font-weight: 800; line-height: 1;">03</div>
+        <span style="font-size: 12px; color: var(--accent);">1 ciclo recorrente</span>
+      </div>
+      <div class="bg-card" style="width: 250px; margin-left: auto; margin-right: 40px;">
+        <span style="font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: 1px;">MENOR INTERVALO</span>
+        <div style="font-size: 24px; font-weight: 700; margin-top: 8px;">48 horas</div>
+      </div>
+    </div>
+
+    <div class="badge-local">Inteligência Operacional · Processamento Local</div>
+
+    <h1 class="hero-title">
+      Recorrência<br>
+      <span class="accent">deixa rastros.</span><br>
+      Encontre o padrão.
+    </h1>
+
+    <p class="hero-subtitle">
+      Transforme relatórios de ordens de serviço em uma fila clara de clientes que voltaram a precisar de atendimento — com intervalos, ciclos e causas que você pode investigar.
+    </p>
+
+    <div class="hero-buttons">
+      <button class="btn-primary" id="btn-importar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        <span id="btn-importar-label">Importar relatório</span>
+      </button>
+      <button class="btn-secondary" id="btn-demo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        Explorar demonstração
+      </button>
+    </div>
+
+    <div class="footer-info">
+      <span style="display: flex; align-items: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        Nenhum dado sai do navegador
+      </span>
+      <div class="divider"></div>
+      <span>XLSX, XLS, CSV</span>
+      <div class="divider"></div>
+      <span>Janela de 30 dias</span>
+    </div>
+
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+  </main>
+
+  <!-- DASHBOARD (RESULTADOS) -->
+  <main id="dashboard-view">
+    <div class="dash-header">
+      <div class="dash-title">
+        <h2>Análise de Recorrência</h2>
+        <p id="dash-subtitle">Carregando dados...</p>
+      </div>
+      <button class="btn-voltar" id="btn-voltar">← Nova Análise</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpi-container"></div>
+
+    <!-- Abas + controles -->
+    <div class="toolbar">
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab active" role="tab" data-tab="repetidos">Clientes repetidos <span class="count" id="count-repetidos"></span></button>
+        <button class="tab" role="tab" data-tab="criticos">Clientes críticos <span class="count" id="count-criticos"></span></button>
+        <button class="tab" role="tab" data-tab="assuntos">Assuntos relacionados <span class="count" id="count-assuntos"></span></button>
+      </div>
+      <div class="controls">
+        <label class="field">Janela (dias)
+          <input type="number" id="in-janela" min="1" max="365" value="30" />
+        </label>
+        <label class="field">OS p/ crítico
+          <input type="number" id="in-critico" min="2" max="99" value="3" />
+        </label>
+        <label class="field">Buscar
+          <input type="search" id="in-busca" placeholder="Cliente, OS ou assunto" />
+        </label>
+        <button class="btn-ghost" id="btn-export">Exportar CSV</button>
+      </div>
+    </div>
+    <p class="section-note" id="tab-note"></p>
+
+    <div id="painel-assuntos" style="display:none;">
+      <div class="bars">
+        <h3>Assuntos mais presentes nos clientes repetidos</h3>
+        <div id="bars-assuntos"></div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead id="thead-main"></thead>
+        <tbody id="tbody-main"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-customer-name">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3 id="modal-customer-name">Nome do Cliente</h3>
+          <p id="modal-customer-subtitle">Histórico completo do cliente</p>
+        </div>
+        <button class="btn-close" id="btn-close" aria-label="Fechar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ============================================================
+       Estado — nada é gravado: ao recarregar a página começa do zero
+       ============================================================ */
+    const DAY = 86400000;
+    const state = {
+      visits: [],          // todas as OS lidas (sem duplicidade de ID)
+      duplicates: 0,
+      skipped: 0,
+      fileName: '',
+      isDemo: false,
+      win: 30,
+      critMin: 3,
+      query: '',
+      tab: 'repetidos',
+      result: null         // saída de analisar()
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const fileInput = $('fileInput');
+    const landingView = $('landing-view');
+    const dashboardView = $('dashboard-view');
+
+    /* ---------------- Utilitários ---------------- */
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function normText(v) {
+      return String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    }
+    function normKey(v) { return normText(v).replace(/[^A-Z0-9]/g, '').toLowerCase(); }
+    function fmtNum(n, d = 0) { return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: d }).format(n || 0); }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function fmtDay(d) { return d ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() : '—'; }
+    function fmtDT(d) { return d ? fmtDay(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '—'; }
+    function dayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); }
+
+    function parseDate(v) {
+      if (v == null || v === '') return null;
+      if (v instanceof Date) return isNaN(v) ? null : v;
+      if (typeof v === 'number') {
+        const u = new Date(Math.round((v - 25569) * DAY));          // série do Excel -> relógio da planilha
+        return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
+      }
+      const s = String(v).trim();
+      let m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+      return null;
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    /* ---------------- Leitura do arquivo ----------------
+       Aceita o relatório novo (ID, Cliente, Abertura, Assunto, Colaborador, Diagnóstico...)
+       e os nomes antigos (IdOs, Clientes, DataAberturaOs, Assuntos, Tecnicos...). */
+    const ALIASES = {
+      id: ['id', 'idos', 'idordemservico', 'ordemservico', 'numeroos'],
+      cliente: ['cliente', 'clientes', 'nomecliente'],
+      assunto: ['assunto', 'assuntos', 'asssuntos', 'tiposervico'],
+      abertura: ['abertura', 'dataabertura', 'dataaberturaos', 'aberturaos'],
+      colaborador: ['colaborador', 'colaboradores', 'tecnico', 'tecnicos', 'responsaveltecnico'],
+      diagnostico: ['diagnostico', 'diagnosticos', 'laudo', 'solucao'],
+      bairro: ['bairro'],
+      login: ['login', 'loginpppoe'],
+      telefone: ['telefonecelular', 'whatsapp', 'celular']
+    };
+
+    function rowsToVisits(rawRows) {
+      if (!rawRows.length) throw new Error('A planilha está vazia.');
+      const headers = Object.keys(rawRows[0]);
+      const col = {};
+      for (const [field, names] of Object.entries(ALIASES)) {
+        const h = headers.find(k => names.includes(normKey(k)));
+        if (h !== undefined) col[field] = h;
+      }
+      if (col.cliente === undefined || col.abertura === undefined) {
+        throw new Error('Cabeçalho não reconhecido: são necessárias as colunas "Cliente" e "Abertura".');
+      }
+      const get = (row, f) => (col[f] === undefined ? null : row[col[f]]);
+
+      const visits = []; const seen = new Set(); let duplicates = 0, skipped = 0;
+      for (const row of rawRows) {
+        const nome = String(get(row, 'cliente') ?? '').trim();
+        const login = String(get(row, 'login') ?? '').trim();
+        const date = parseDate(get(row, 'abertura'));
+        const key = nome ? normText(nome) : (login ? 'LOGIN:' + normText(login) : '');
+        if (!key || !date) { if (Object.values(row).some(x => x != null && String(x).trim() !== '')) skipped++; continue; }
+        const id = String(get(row, 'id') ?? '').trim();
+        if (id) { if (seen.has(id)) { duplicates++; continue; } seen.add(id); }
+        visits.push({
+          id, key,
+          cliente: nome || login || 'Cliente sem nome',
+          login,
+          assunto: String(get(row, 'assunto') ?? '').trim() || '(sem assunto)',
+          date, day: dayNumber(date),
+          colaborador: String(get(row, 'colaborador') ?? '').trim(),
+          bairro: String(get(row, 'bairro') ?? '').trim(),
+          diagnostico: String(get(row, 'diagnostico') ?? '').trim()
+        });
+      }
+      if (!visits.length) throw new Error('Nenhuma OS válida (com cliente e data de abertura) foi encontrada.');
+      return { visits, duplicates, skipped };
+    }
+
+    /* ---------------- Análise ----------------
+       - As OS de cada cliente são ordenadas pela abertura.
+       - Duas OS seguidas estão ligadas quando a diferença em dias corridos é MENOR que a janela.
+       - Uma OS participa quando tem ligação com a anterior ou com a seguinte.
+       - Cliente repetido: >= 2 OS participantes.
+       - Cliente crítico: >= "OS p/ crítico" OS participantes (padrão 3).
+       - Assuntos relacionados: pares de OS seguidas e ligadas (assunto anterior -> assunto seguinte). */
+    function analisar(visits, win, critMin) {
+      const byClient = new Map();
+      for (const v of visits) { if (!byClient.has(v.key)) byClient.set(v.key, []); byClient.get(v.key).push(v); }
+
+      const clients = []; const pairs = new Map(); const subjects = new Map();
+      byClient.forEach((list, key) => {
+        list.sort((a, b) => a.date - b.date || String(a.id).localeCompare(String(b.id), 'pt-BR', { numeric: true }));
+        const gaps = list.map((v, i) => (i ? v.day - list[i - 1].day : null));
+        const near = gaps.map(g => g != null && g < win);
+        const hit = list.map((_, i) => Boolean((i > 0 && near[i]) || (i < list.length - 1 && near[i + 1])));
+        const n = hit.filter(Boolean).length;
+        if (n < 2) return;
+
+        const nearGaps = gaps.filter(g => g != null && g < win);
+        const hitIdx = hit.map((h, i) => h ? i : -1).filter(i => i >= 0);
+        let ciclos = 0; for (let i = 1; i < list.length; i++) if (near[i] && !near[i - 1]) ciclos++;
+        const hitVisits = hitIdx.map(i => list[i]);
+        const assuntos = new Map();
+        hitVisits.forEach(v => assuntos.set(v.assunto, (assuntos.get(v.assunto) || 0) + 1));
+        const ultimoDiag = [...hitVisits].reverse().find(v => v.diagnostico)?.diagnostico || '';
+
+        const c = {
+          key, cliente: list[0].cliente, login: list[list.length - 1].login, bairro: list[list.length - 1].bairro,
+          list, gaps, hit, n, total: list.length, ciclos,
+          minGap: Math.min(...nearGaps),
+          first: hitVisits[0].date, last: hitVisits[hitVisits.length - 1].date,
+          assuntos: [...assuntos.entries()].sort((a, b) => b[1] - a[1]),
+          ultimoDiag, crit: n >= critMin
+        };
+        clients.push(c);
+
+        assuntos.forEach((_, a) => {
+          const s = subjects.get(a) || { assunto: a, clients: new Set(), os: 0 };
+          s.clients.add(key); subjects.set(a, s);
+        });
+        hitVisits.forEach(v => { subjects.get(v.assunto).os++; });
+
+        for (let i = 1; i < list.length; i++) {
+          if (!near[i]) continue;
+          const k = list[i - 1].assunto + '\u241F' + list[i].assunto;
+          const p = pairs.get(k) || { de: list[i - 1].assunto, para: list[i].assunto, same: list[i - 1].assunto === list[i].assunto, clients: new Map(), count: 0, gapSum: 0 };
+          p.count++; p.gapSum += gaps[i];
+          if (!p.clients.has(key)) p.clients.set(key, []);
+          p.clients.get(key).push({ a: list[i - 1], b: list[i], gap: gaps[i] });
+          pairs.set(k, p);
+        }
+      });
+
+      clients.sort((a, b) => (b.crit - a.crit) || b.n - a.n || a.minGap - b.minGap || a.cliente.localeCompare(b.cliente, 'pt-BR'));
+      const pairList = [...pairs.values()].map(p => ({ ...p, nClients: p.clients.size, avgGap: p.gapSum / p.count }))
+        .sort((a, b) => b.nClients - a.nClients || b.count - a.count || a.de.localeCompare(b.de, 'pt-BR'));
+      const subjectList = [...subjects.values()].map(s => ({ assunto: s.assunto, clients: s.clients.size, os: s.os }))
+        .sort((a, b) => b.clients - a.clients || b.os - a.os);
+
+      return { clients, pairs: pairList, subjects: subjectList, totalClients: byClient.size, win, critMin };
+    }
+
+    /* ---------------- Filtro de busca ---------------- */
+    function clientMatches(c, q) {
+      if (!q) return true;
+      return normText(c.cliente).includes(q) || normText(c.login).includes(q)
+        || c.list.some(v => normText(v.id).includes(q) || normText(v.assunto).includes(q));
+    }
+    function pairMatches(p, q) { return !q || normText(p.de).includes(q) || normText(p.para).includes(q); }
+
+    function currentRows() {
+      const q = normText(state.query); const r = state.result;
+      if (state.tab === 'assuntos') return r.pairs.filter(p => pairMatches(p, q));
+      const base = state.tab === 'criticos' ? r.clients.filter(c => c.crit) : r.clients;
+      return base.filter(c => clientMatches(c, q));
+    }
+
+    /* ---------------- Renderização ---------------- */
+    function recompute() {
+      state.result = analisar(state.visits, state.win, state.critMin);
+      render();
+    }
+
+    function render() {
+      const r = state.result;
+      const critCount = r.clients.filter(c => c.crit).length;
+      const osEnvolvidas = r.clients.reduce((s, c) => s + c.n, 0);
+      const pct = r.totalClients ? r.clients.length / r.totalClients * 100 : 0;
+      const topSub = r.subjects[0];
+
+      $('dash-subtitle').textContent = (state.isDemo ? 'Demonstração com dados fictícios. ' : (state.fileName ? state.fileName + ' · ' : ''))
+        + fmtNum(state.visits.length) + ' OS de ' + fmtNum(r.totalClients) + ' clientes'
+        + (state.duplicates ? ' · ' + state.duplicates + ' duplicadas ignoradas' : '')
+        + (state.skipped ? ' · ' + state.skipped + ' linhas sem cliente/data ignoradas' : '') + '.';
+
+      $('kpi-container').innerHTML = `
+        <button class="kpi-card ${state.tab === 'repetidos' ? 'active' : ''}" data-goto="repetidos">
+          <span>Clientes repetidos</span><strong>${fmtNum(r.clients.length)}</strong>
+          <small>${fmtNum(pct, 1)}% dos clientes · ${r.win} dias</small>
+        </button>
+        <button class="kpi-card danger ${state.tab === 'criticos' ? 'active' : ''}" data-goto="criticos">
+          <span>Clientes críticos</span><strong>${fmtNum(critCount)}</strong>
+          <small>${r.critMin}+ OS dentro da regra</small>
+        </button>
+        <div class="kpi-card static">
+          <span>OS envolvidas</span><strong>${fmtNum(osEnvolvidas)}</strong>
+          <small>de ${fmtNum(state.visits.length)} OS no arquivo</small>
+        </div>
+        <button class="kpi-card ${state.tab === 'assuntos' ? 'active' : ''}" data-goto="assuntos">
+          <span>Assunto mais recorrente</span>
+          <strong class="small">${topSub ? esc(topSub.assunto) : '—'}</strong>
+          <small>${topSub ? topSub.clients + ' clientes repetidos' : 'sem recorrência'}</small>
+        </button>`;
+
+      $('count-repetidos').textContent = r.clients.length;
+      $('count-criticos').textContent = critCount;
+      $('count-assuntos').textContent = r.pairs.length;
+      document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+      $('painel-assuntos').style.display = state.tab === 'assuntos' ? 'block' : 'none';
+
+      const rows = currentRows();
+      const thead = $('thead-main'), tbody = $('tbody-main');
+      const hasQuery = Boolean(state.query.trim());
+
+      if (state.tab === 'assuntos') {
+        $('tab-note').textContent = 'Para cada cliente repetido, mostra qual assunto veio depois de qual (OS seguidas a menos de ' + r.win + ' dias). Clique em uma linha para ver os clientes.';
+        const max = Math.max(1, ...r.subjects.slice(0, 8).map(s => s.clients));
+        $('bars-assuntos').innerHTML = r.subjects.slice(0, 8).map(s => `
+          <div class="bar-row"><span class="label" title="${esc(s.assunto)}">${esc(s.assunto)}</span>
+            <span class="bar-track"><i style="width:${s.clients / max * 100}%"></i></span>
+            <span class="val">${s.clients} cli · ${s.os} OS</span></div>`).join('') || '<p class="muted">Sem dados.</p>';
+        thead.innerHTML = '<tr><th>Sequência de assuntos</th><th class="num">Clientes</th><th class="num">Ocorrências</th><th class="num">Intervalo médio</th><th>Ação</th></tr>';
+        tbody.innerHTML = rows.length ? rows.map(p => `
+          <tr>
+            <td>${p.same ? `<strong>${esc(p.de)}</strong> <span class="chip">repete o mesmo assunto</span>`
+                         : `<strong>${esc(p.de)}</strong> <span class="muted">→</span> <strong>${esc(p.para)}</strong>`}</td>
+            <td class="num">${p.nClients}</td><td class="num">${p.count}</td><td class="num">${fmtNum(p.avgGap, 1)} dias</td>
+            <td><button class="btn-copiar" data-act="pair" data-key="${esc(p.de + '\u241F' + p.para)}">Ver clientes</button></td>
+          </tr>`).join('') : emptyRow(5, hasQuery, 'Nenhuma sequência de assuntos encontrada neste recorte.');
+        return;
+      }
+
+      $('tab-note').textContent = state.tab === 'criticos'
+        ? 'Clientes com ' + r.critMin + ' ou mais OS dentro da regra (intervalos menores que ' + r.win + ' dias). Clique no nome para abrir o histórico.'
+        : 'Clientes com 2 ou mais OS ligadas por intervalos menores que ' + r.win + ' dias, considerando todos os assuntos. Clique no nome para abrir o histórico.';
+      thead.innerHTML = '<tr><th>Sinal</th><th>Cliente</th><th>Assuntos</th><th class="num">OS na regra</th><th class="num">Ciclos</th><th class="num">Menor intervalo</th><th>Período</th><th>Último diagnóstico</th><th>Ação</th></tr>';
+      tbody.innerHTML = rows.length ? rows.map(c => `
+        <tr>
+          <td><span class="badge ${c.crit ? 'critico' : 'atencao'}">${c.crit ? 'CRÍTICO' : 'ATENÇÃO'}</span></td>
+          <td><button class="customer-link" data-act="cliente" data-key="${esc(c.key)}" title="Ver histórico completo">${esc(c.cliente)}</button>
+              ${c.login ? `<div class="muted" style="font-size:11px;margin-top:2px;">${esc(c.login)}</div>` : ''}</td>
+          <td><div class="chips">${c.assuntos.map(([a, k]) => `<span class="chip">${esc(a)}${k > 1 ? ' ×' + k : ''}</span>`).join('')}</div></td>
+          <td class="num">${c.n} <span class="muted">/ ${c.total}</span></td>
+          <td class="num">${c.ciclos}</td>
+          <td class="num">${c.minGap} ${c.minGap === 1 ? 'dia' : 'dias'}</td>
+          <td>${fmtDay(c.first)} a ${fmtDay(c.last)}</td>
+          <td>${esc(c.ultimoDiag) || '<span class="muted">Não informado</span>'}</td>
+          <td><button class="btn-copiar" data-act="copiar" data-key="${esc(c.key)}">Copiar Prévia</button></td>
+        </tr>`).join('') : emptyRow(9, hasQuery, state.tab === 'criticos'
+          ? 'Nenhum cliente atinge ' + r.critMin + ' OS dentro da regra de ' + r.win + ' dias.'
+          : 'Nenhum cliente com reincidência encontrado na janela de ' + r.win + ' dias.');
+    }
+
+    function emptyRow(cols, hasQuery, msg) {
+      return `<tr class="empty-row"><td colspan="${cols}">${hasQuery ? 'A busca não corresponde a nenhum resultado.' : esc(msg)}</td></tr>`;
+    }
+
+    /* ---------------- Modal ---------------- */
+    function openModal(title, subtitle, html) {
+      $('modal-customer-name').textContent = title;
+      $('modal-customer-subtitle').textContent = subtitle;
+      $('modal-body').innerHTML = html;
+      $('modal-overlay').classList.add('active');
+      document.body.style.overflow = 'hidden';
+      $('btn-close').focus();
+    }
+    function closeModal() {
+      $('modal-overlay').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function abrirHistorico(key) {
+      const c = state.result.clients.find(x => x.key === key); if (!c) return;
+      // do mais recente para o mais antigo
+      const idx = c.list.map((_, i) => i).reverse();
+      openModal(c.cliente, c.total + ' atendimentos no arquivo · ' + c.n + ' dentro da regra de ' + state.result.win + ' dias.', `
+        <p class="modal-legend">Linhas com a barra verde participam da recorrência. O intervalo é em dias corridos desde a OS anterior.</p>
+        <table><thead><tr><th>ID OS</th><th>Abertura</th><th class="num">Desde a anterior</th><th>Assunto</th><th>Colaborador</th><th>Diagnóstico</th></tr></thead><tbody>
+        ${idx.map(i => { const v = c.list[i]; return `
+          <tr class="${c.hit[i] ? 'hit' : ''}">
+            <td><strong>${esc(v.id) || '—'}</strong></td>
+            <td>${fmtDT(v.date)}</td>
+            <td class="num">${c.gaps[i] == null ? '—' : c.gaps[i] + ' d'}</td>
+            <td>${esc(v.assunto)}</td><td>${esc(v.colaborador) || '—'}</td>
+            <td>${esc(v.diagnostico) || '<span class="muted">Não informado</span>'}</td>
+          </tr>`; }).join('')}
+        </tbody></table>`);
+    }
+
+    function abrirPar(key) {
+      const p = state.result.pairs.find(x => x.de + '\u241F' + x.para === key); if (!p) return;
+      const rows = [];
+      p.clients.forEach((ocs, ck) => {
+        const c = state.result.clients.find(x => x.key === ck);
+        ocs.forEach(o => rows.push({ c, ...o }));
+      });
+      rows.sort((a, b) => a.c.cliente.localeCompare(b.c.cliente, 'pt-BR') || a.a.date - b.a.date);
+      openModal(p.same ? p.de + ' (repete)' : p.de + ' → ' + p.para,
+        p.nClients + ' clientes · ' + p.count + ' ocorrências · intervalo médio de ' + fmtNum(p.avgGap, 1) + ' dias.', `
+        <table><thead><tr><th>Cliente</th><th>OS anterior</th><th>OS seguinte</th><th class="num">Intervalo</th></tr></thead><tbody>
+        ${rows.map(o => `
+          <tr><td><button class="customer-link" data-act="cliente" data-key="${esc(o.c.key)}">${esc(o.c.cliente)}</button></td>
+          <td>${esc(o.a.id) || '—'} · ${fmtDT(o.a.date)}</td><td>${esc(o.b.id) || '—'} · ${fmtDT(o.b.date)}</td>
+          <td class="num">${o.gap} ${o.gap === 1 ? 'dia' : 'dias'}</td></tr>`).join('')}
+        </tbody></table>`);
+    }
+
+    /* ---------------- Copiar prévia ---------------- */
+    function montarMensagem(c) {
+      const primeiro = c.cliente.split(' ')[0];
+      const nome = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+      const assuntos = c.assuntos.map(a => a[0]).join('; ');
+      return 'Olá, ' + nome + '. Identificamos ' + c.n + ' atendimentos seus em até ' + state.result.win + ' dias (' + assuntos + ').'
+        + (c.ultimoDiag ? ' O último diagnóstico registrado foi: ' + c.ultimoDiag + '.' : '')
+        + ' Gostaríamos de confirmar se o problema foi resolvido.';
+    }
+    async function copiarTexto(texto) {
+      try { await navigator.clipboard.writeText(texto); return true; }
+      catch (_) {
+        try {
+          const ta = document.createElement('textarea'); ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+        } catch (e) { return false; }
+      }
+    }
+
+    /* ---------------- Exportar CSV ---------------- */
+    const csvCell = (v) => { const t = String(v ?? ''); return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    function exportarCsv() {
+      if (!state.result) return;
+      const rows = currentRows(); if (!rows.length) { toast('Nada para exportar neste recorte.'); return; }
+      const lines = [];
+      if (state.tab === 'assuntos') {
+        lines.push(['Assunto anterior', 'Assunto seguinte', 'Clientes', 'Ocorrências', 'Intervalo médio (dias)']);
+        rows.forEach(p => lines.push([p.de, p.para, p.nClients, p.count, fmtNum(p.avgGap, 1)]));
+      } else {
+        lines.push(['Sinal', 'Cliente', 'Login', 'Bairro', 'Assuntos', 'OS na regra', 'OS no arquivo', 'Ciclos', 'Menor intervalo (dias)', 'Primeira OS na regra', 'Última OS na regra', 'Último diagnóstico']);
+        rows.forEach(c => lines.push([c.crit ? 'CRÍTICO' : 'ATENÇÃO', c.cliente, c.login, c.bairro, c.assuntos.map(a => a[0]).join(' | '), c.n, c.total, c.ciclos, c.minGap, fmtDay(c.first), fmtDay(c.last), c.ultimoDiag]));
+      }
+      const blob = new Blob(['﻿' + lines.map(l => l.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'os_' + state.tab + '_janela_' + state.win + 'd.csv';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('CSV exportado (' + rows.length + ' linhas).');
+    }
+
+    /* ---------------- Navegação ---------------- */
+    function mostrarDashboard() {
+      landingView.style.display = 'none';
+      dashboardView.style.display = 'block';
+      $('menu-export').disabled = false; $('menu-nova').disabled = false;
+      window.scrollTo(0, 0);
+    }
+    function voltarParaInicio() {
+      dashboardView.style.display = 'none';
+      landingView.style.display = 'flex';
+      fileInput.value = '';
+      Object.assign(state, { visits: [], duplicates: 0, skipped: 0, fileName: '', isDemo: false, query: '', tab: 'repetidos', result: null });
+      $('in-busca').value = '';
+      $('btn-importar-label').textContent = 'Importar relatório';
+      $('menu-export').disabled = true; $('menu-nova').disabled = true;
+      closeModal();
+    }
+
+    function carregar(visits, meta) {
+      Object.assign(state, { visits, duplicates: meta.duplicates || 0, skipped: meta.skipped || 0, fileName: meta.fileName || '', isDemo: Boolean(meta.demo), tab: 'repetidos', query: '' });
+      $('in-busca').value = '';
+      recompute();
+      mostrarDashboard();
+    }
+
+    /* ---------------- Eventos ---------------- */
+    $('btn-importar').addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const label = $('btn-importar-label');
+      try {
+        label.textContent = 'Processando...';
+        if (typeof XLSX === 'undefined') throw new Error('A biblioteca de leitura de planilhas não carregou. Verifique a conexão com a internet e recarregue a página.');
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        if (!ws) throw new Error('A planilha não contém nenhuma aba.');
+        const rawRows = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
+        const { visits, duplicates, skipped } = rowsToVisits(rawRows);
+        carregar(visits, { duplicates, skipped, fileName: file.name });
+      } catch (error) {
+        alert('Erro ao processar arquivo: ' + error.message);
+      } finally {
+        label.textContent = 'Importar relatório';
+        fileInput.value = '';
+      }
+    });
+
+    $('btn-demo').addEventListener('click', () => carregar(gerarDemo(), { demo: true }));
+    $('btn-voltar').addEventListener('click', voltarParaInicio);
+    $('menu-nova').addEventListener('click', () => { voltarParaInicio(); closeMenu(); });
+    $('menu-export').addEventListener('click', () => { exportarCsv(); closeMenu(); });
+    $('btn-export').addEventListener('click', exportarCsv);
+
+    $('tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.tab'); if (!b) return;
+      state.tab = b.dataset.tab; render();
+    });
+    $('kpi-container').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-goto]'); if (!b) return;
+      state.tab = b.dataset.goto; render();
+      document.querySelector('.toolbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('in-janela').addEventListener('input', (e) => {
+      const v = Math.floor(Number(e.target.value)); if (!(v >= 1)) return;
+      state.win = Math.min(v, 365); recompute();
+    });
+    $('in-critico').addEventListener('input', (e) => {
+      const v = Math.floor(Number(e.target.value)); if (!(v >= 2)) return;
+      state.critMin = Math.min(v, 99); recompute();
+    });
+    $('in-busca').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+
+    // Cliques nas tabelas e no modal (delegação: sem texto do cliente dentro de onclick)
+    function onAction(e) {
+      const el = e.target.closest('[data-act]'); if (!el) return;
+      const key = el.dataset.key;
+      if (el.dataset.act === 'cliente') abrirHistorico(key);
+      else if (el.dataset.act === 'pair') abrirPar(key);
+      else if (el.dataset.act === 'copiar') {
+        const c = state.result.clients.find(x => x.key === key); if (!c) return;
+        const texto = montarMensagem(c);
+        copiarTexto(texto).then(ok => ok ? toast('Mensagem copiada para a área de transferência.') : window.prompt('Copie a mensagem abaixo:', texto));
+      }
+    }
+    $('tbody-main').addEventListener('click', onAction);
+    $('modal-body').addEventListener('click', onAction);
+
+    $('btn-close').addEventListener('click', closeModal);
+    $('modal-overlay').addEventListener('mousedown', (e) => { if (e.target === $('modal-overlay')) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); closeMenu(); } });
+
+    // Tema e menu
+    $('btn-tema').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('osRecorrencia.tema', root.dataset.theme); } catch (_) {}
+    });
+    try { const t = localStorage.getItem('osRecorrencia.tema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}
+
+    function closeMenu() { $('menu-pop').classList.remove('open'); $('btn-menu').setAttribute('aria-expanded', 'false'); }
+    $('btn-menu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = $('menu-pop').classList.toggle('open'); $('btn-menu').setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.header-actions')) closeMenu(); });
+
+    /* ---------------- Demonstração (dados fictícios) ---------------- */
+    function gerarDemo() {
+      let seed = 74291; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+      const nomes = ['Ana Beatriz Souza', 'André Luiz Moreira', 'Antônio Carlos Pires', 'Bruna Cavalcanti', 'Camila Fernandes', 'Carlos Eduardo Santos',
+        'Daniela Rodrigues', 'Eduardo Nogueira', 'Elisa Menezes', 'Fábio Albuquerque', 'Felipe Barros', 'Fernanda Ribeiro', 'Gabriel Teixeira',
+        'Helena Duarte', 'Igor Batista', 'Joana Freitas', 'João Pedro Araújo', 'Juliana Campos', 'Larissa Monteiro', 'Lucas Prado', 'Luiza Santana',
+        'Marcelo Dias', 'Marina Lopes', 'Natália Farias', 'Otávio Guimarães', 'Patrícia Vasconcelos', 'Paulo Ramos', 'Rafaela Coutinho', 'Renata Oliveira',
+        'Ricardo Tavares', 'Sérgio Mendonça', 'Tatiane Rocha', 'Vanessa Cardoso', 'Victor Matos'];
+      const assuntos = [
+        ['REPARO - SEM CONEXÃO', 'Drop rompido; realizado novo lançamento e teste.'],
+        ['REPARO - REPARO DE OSCILAÇÃO', 'Conector com atenuação; substituído e certificado.'],
+        ['REPARO - CLIENTE ATENUADO', 'Fibra danificada na caixa; fusão refeita.'],
+        ['REPARO - TROCA DE EQUIPAMENTO', 'ONU substituída após teste de sincronismo.'],
+        ['SERVIÇO - MUDANÇA DE ENDEREÇO', 'Equipamentos transferidos e conexão reativada.'],
+        ['INSTALAÇÃO - INSTALAÇÃO DE INTERNET', 'Ativação concluída com sinal dentro do padrão.']];
+      const tecnicos = ['André Lima', 'Beatriz Ramos', 'Caio Nunes', 'Daniela Reis'];
+      const out = []; let id = 90000; const base = Date.UTC(2026, 9, 1);
+      nomes.forEach((nome, ci) => {
+        const qtd = rnd() < .45 ? 1 : 2 + Math.floor(rnd() * 3);
+        let dia = Math.floor(rnd() * 25);
+        let a = Math.floor(rnd() * 4);
+        for (let k = 0; k < qtd; k++) {
+          const [assunto, diag] = assuntos[a];
+          const ms = base + dia * DAY + (8 + Math.floor(rnd() * 10)) * 3600000;
+          const u = new Date(ms); const date = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), 0, 0);
+          out.push({ id: String(id++), key: normText(nome), cliente: nome, login: 'demo' + (1000 + ci) + '@provedor', assunto, date, day: dayNumber(date),
+            colaborador: tecnicos[Math.floor(rnd() * tecnicos.length)], bairro: ['Jardim Modelo', 'Vila Nova', 'Centro'][ci % 3], diagnostico: diag });
+          dia += 1 + Math.floor(rnd() * 20);
+          a = rnd() < .5 ? a : Math.floor(rnd() * 4);
+        }
+      });
+      return out;
+    }
+  </script>
+</body>
+</html>
